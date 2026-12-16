@@ -29,6 +29,7 @@
     </div>
     <div class="catalog-actions">
       <label class="reorder-filter"><input type="checkbox" id="only-reorder"> Лише для дозамовлення</label>
+      <button id="reset" class="secondary" hidden>Скинути фільтри</button>
       <button id="retry" hidden>Повторити завантаження</button>
     </div>
     <p id="sync" role="status">Завантажуємо каталог…</p>
@@ -36,4 +37,11 @@
     <table hidden aria-labelledby="catalog-title"><thead><tr><th scope="col">Назва</th><th scope="col">Категорія</th><th scope="col">Постачальник</th><th scope="col">Ціна</th><th scope="col">Залишок</th><th scope="col">Статус</th></tr></thead><tbody></tbody></table>
   </section>
 </main>
+<dialog id="details" aria-labelledby="detail-name">
+  <form method="dialog"><button class="close" aria-label="Закрити картку" autofocus>×</button></form>
+  <p id="detail-category"></p>
+  <h2 id="detail-name"></h2>
+  <p id="detail-status"></p>
+  <dl id="detail-fields"></dl>
+</dialog>
 </body></html>

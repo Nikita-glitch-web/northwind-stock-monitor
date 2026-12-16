@@ -30,12 +30,39 @@ async function readAll(entity, fields, signal) {
   return records;
 }
 
+function openDetails(product) {
+  byId('detail-name').textContent = product.ProductName;
+  byId('detail-category').textContent = product.categoryName;
+  byId('detail-status').textContent = product.status;
+  const fields = [
+    ['Залишок', product.UnitsInStock],
+    ['Поріг дозамовлення', product.ReorderLevel],
+    ['Уже замовлено', product.UnitsOnOrder ?? 'Немає даних'],
+    ['Постачальник', product.supplierName],
+    ['Країна постачальника', product.country ?? 'Немає даних'],
+    ['Ціна за одиницю', money.format(product.UnitPrice)],
+    ['Вартість залишку', money.format(product.stockValue)]
+  ];
+  const list = byId('detail-fields');
+  list.replaceChildren();
+  for (const [label, value] of fields) {
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    list.append(term, description);
+  }
+  byId('details').showModal();
+}
+
 function render() {
   const term = byId('search').value.trim().toLocaleLowerCase();
   const category = byId('category').value;
   const [key, direction] = byId('sort').value.split(':');
+  const onlyReorder = byId('only-reorder').checked;
+  byId('reset').hidden = !(term || category || onlyReorder);
   const visible = products.filter(p => (!category || String(p.CategoryID) === category)
-    && (!byId('only-reorder').checked || p.needsReorder())
+    && (!onlyReorder || p.needsReorder())
     && p.ProductName.toLocaleLowerCase().includes(term));
   visible.sort((a,b) => direction * (a[key] - b[key]) || a.ProductID - b.ProductID);
   byId('count').textContent = visible.length;
@@ -47,14 +74,22 @@ function render() {
     const row = body.insertRow();
     const low = p.needsReorder();
     row.classList.toggle('reorder', low);
-    const status = low ? 'Потребує дозамовлення' : p.Discontinued ? 'Знято з продажу' : 'Достатньо';
-    const values = [p.ProductName, p.categoryName, p.supplierName, money.format(p.UnitPrice), p.UnitsInStock, status];
+    const values = [p.ProductName, p.categoryName, p.supplierName, money.format(p.UnitPrice), p.UnitsInStock, p.status];
     values.forEach((value, index) => {
       const cell = row.insertCell();
       cell.dataset.label = labels[index];
-      const span = document.createElement('span');
-      span.textContent = value;
-      cell.append(span);
+      if (index === 0) {
+        const button = document.createElement('button');
+        button.className = 'product-name';
+        button.textContent = value;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.addEventListener('click', () => openDetails(p));
+        cell.append(button);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = value;
+        cell.append(span);
+      }
     });
   }
   table.hidden = !visible.length;
@@ -66,9 +101,10 @@ function showCatalog({ rows, categories, suppliers, timestamp }) {
   const date = new Date(timestamp);
   if (!Number.isFinite(date.getTime())) throw new Error('Некоректна дата каталогу.');
   const categoryNames = new Map(categories.map(c => [c.CategoryID, c.CategoryName]));
-  const supplierNames = new Map(suppliers.map(s => [s.SupplierID, s.CompanyName]));
+  const supplierById = new Map(suppliers.map(s => [s.SupplierID, s]));
   const loadedProducts = rows.map(p => new Product(p,
-    categoryNames.get(p.CategoryID) ?? '—', supplierNames.get(p.SupplierID) ?? '—'));
+    categoryNames.get(p.CategoryID) ?? '—', supplierById.get(p.SupplierID)?.CompanyName ?? '—',
+    supplierById.get(p.SupplierID)?.Country));
 
   const select = byId('category');
   const selected = select.value;
@@ -92,19 +128,38 @@ function restoreCatalog() {
   }
 }
 
+// First-time visitors can browse a dated Northwind snapshot while the live request runs.
+async function restoreBundledCatalog() {
+  try {
+    const response = await fetch('./catalog-snapshot.json');
+    if (!response.ok) return;
+    const snapshot = await response.json();
+    if (savedAt) return;
+    showCatalog(snapshot);
+    showSyncStatus(!byId('retry').hidden);
+  } catch {
+    // An unavailable bundled copy does not interrupt the live request.
+  }
+}
+
+function showSyncStatus(failed) {
+  const message = failed ? 'Не вдалося оновити каталог.' : 'Оновлюємо каталог…';
+  byId('sync').textContent = savedAt
+    ? `Показано збережені дані станом на ${savedAt}. ${message}`
+    : failed ? 'Не вдалося завантажити каталог Northwind. Повторіть спробу.' : 'Завантажуємо каталог…';
+}
+
 async function load() {
   byId('retry').hidden = true;
   byId('sync').hidden = false;
-  byId('sync').textContent = savedAt
-    ? `Дані станом на ${savedAt}. Оновлюємо каталог…`
-    : 'Завантажуємо каталог…';
+  showSyncStatus(false);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   try {
     const [rows, categories, suppliers] = await Promise.all([
-      readAll('Products', 'ProductID,ProductName,SupplierID,CategoryID,UnitPrice,UnitsInStock,ReorderLevel,Discontinued', controller.signal),
+      readAll('Products', 'ProductID,ProductName,SupplierID,CategoryID,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued', controller.signal),
       readAll('Categories', 'CategoryID,CategoryName', controller.signal),
-      readAll('Suppliers', 'SupplierID,CompanyName', controller.signal)
+      readAll('Suppliers', 'SupplierID,CompanyName,Country', controller.signal)
     ]);
     const catalog = {rows, categories, suppliers, timestamp: Date.now()};
     showCatalog(catalog);
@@ -116,9 +171,7 @@ async function load() {
     }
   } catch {
     controller.abort();
-    byId('sync').textContent = savedAt
-      ? `Не вдалося оновити каталог. Показано збережені дані станом на ${savedAt}.`
-      : 'Не вдалося завантажити каталог Northwind. Повторіть спробу.';
+    showSyncStatus(true);
     byId('retry').hidden = false;
   } finally {
     clearTimeout(timeout);
@@ -127,7 +180,15 @@ async function load() {
 
 byId('search').addEventListener('input', render);
 for (const id of ['sort', 'category', 'only-reorder']) byId(id).addEventListener('change', render);
+byId('reset').addEventListener('click', () => {
+  byId('search').value = '';
+  byId('category').value = '';
+  byId('only-reorder').checked = false;
+  render();
+  byId('search').focus();
+});
 byId('retry').addEventListener('click', load);
 controls.forEach(control => control.disabled = true);
 restoreCatalog();
+if (!savedAt) restoreBundledCatalog();
 load();

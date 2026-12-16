@@ -1,5 +1,5 @@
 export class Product {
-  constructor(record, categoryName, supplierName) {
+  constructor(record, categoryName, supplierName, country) {
     const { ProductID, ProductName, CategoryID, Discontinued, UnitsInStock, ReorderLevel, UnitPrice } = record;
     // OData decimal values may arrive as JSON numbers or decimal strings.
     const price = typeof UnitPrice === 'string' && UnitPrice.trim() ? Number(UnitPrice) : UnitPrice;
@@ -15,12 +15,19 @@ export class Product {
     this.UnitPrice = price;
     this.UnitsInStock = UnitsInStock;
     this.ReorderLevel = ReorderLevel;
+    this.UnitsOnOrder = Number.isInteger(record.UnitsOnOrder) ? record.UnitsOnOrder : null;
+    this.country = country;
     this.categoryName = categoryName;
     this.supplierName = supplierName;
   }
 
   needsReorder() {
     return !this.Discontinued && this.UnitsInStock <= this.ReorderLevel;
+  }
+
+  get status() {
+    if (this.Discontinued) return 'Знято з продажу';
+    return this.needsReorder() ? 'Потребує дозамовлення' : 'Достатньо';
   }
 
   get stockValue() {
