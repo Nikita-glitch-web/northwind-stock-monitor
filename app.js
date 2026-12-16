@@ -5,7 +5,10 @@ const byId = id => document.getElementById(id);
 const money = new Intl.NumberFormat('uk-UA', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const table = document.querySelector('table');
 const labels = Array.from(table.querySelectorAll('th'), th => th.textContent);
+const cacheKey = 'northwind-stock-monitor.catalog.v1';
+const controls = document.querySelectorAll('.panel input, .panel select');
 let products = [];
+let savedAt;
 
 async function readAll(entity, fields, signal) {
   let url = new URL(entity, base);
@@ -32,6 +35,7 @@ function render() {
   const category = byId('category').value;
   const [key, direction] = byId('sort').value.split(':');
   const visible = products.filter(p => (!category || String(p.CategoryID) === category)
+    && (!byId('only-reorder').checked || p.needsReorder())
     && p.ProductName.toLocaleLowerCase().includes(term));
   visible.sort((a,b) => direction * (a[key] - b[key]) || a.ProductID - b.ProductID);
   byId('count').textContent = visible.length;
@@ -58,11 +62,42 @@ function render() {
   byId('notice').hidden = Boolean(visible.length);
 }
 
+function showCatalog({ rows, categories, suppliers, timestamp }) {
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) throw new Error('Некоректна дата каталогу.');
+  const categoryNames = new Map(categories.map(c => [c.CategoryID, c.CategoryName]));
+  const supplierNames = new Map(suppliers.map(s => [s.SupplierID, s.CompanyName]));
+  const loadedProducts = rows.map(p => new Product(p,
+    categoryNames.get(p.CategoryID) ?? '—', supplierNames.get(p.SupplierID) ?? '—'));
+
+  const select = byId('category');
+  const selected = select.value;
+  const options = categories.slice().sort((a, b) => a.CategoryName.localeCompare(b.CategoryName))
+    .map(c => new Option(c.CategoryName, c.CategoryID));
+  select.replaceChildren(new Option('Усі категорії', ''), ...options);
+  if (options.some(option => option.value === selected)) select.value = selected;
+
+  products = loadedProducts;
+  savedAt = date.toLocaleString('uk-UA', {dateStyle: 'short', timeStyle: 'short'});
+  controls.forEach(control => control.disabled = false);
+  render();
+}
+
+function restoreCatalog() {
+  try {
+    const stored = localStorage.getItem(cacheKey);
+    if (stored) showCatalog(JSON.parse(stored));
+  } catch {
+    // A blocked store or invalid snapshot does not prevent a fresh load.
+  }
+}
+
 async function load() {
-  const controls = document.querySelectorAll('input, select');
-  controls.forEach(control => control.disabled = true);
   byId('retry').hidden = true;
-  byId('notice').textContent = 'Завантажуємо каталог…';
+  byId('sync').hidden = false;
+  byId('sync').textContent = savedAt
+    ? `Дані станом на ${savedAt}. Оновлюємо каталог…`
+    : 'Завантажуємо каталог…';
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
   try {
@@ -71,20 +106,19 @@ async function load() {
       readAll('Categories', 'CategoryID,CategoryName', controller.signal),
       readAll('Suppliers', 'SupplierID,CompanyName', controller.signal)
     ]);
-    const categoryNames = new Map(categories.map(c => [c.CategoryID, c.CategoryName]));
-    const supplierNames = new Map(suppliers.map(s => [s.SupplierID, s.CompanyName]));
-    const loadedProducts = rows.map(p => new Product(p, categoryNames.get(p.CategoryID) ?? '—', supplierNames.get(p.SupplierID) ?? '—'));
-    const options = document.createDocumentFragment();
-    for (const c of categories.sort((a,b) => a.CategoryName.localeCompare(b.CategoryName))) {
-      options.append(new Option(c.CategoryName, c.CategoryID));
+    const catalog = {rows, categories, suppliers, timestamp: Date.now()};
+    showCatalog(catalog);
+    byId('sync').hidden = true;
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(catalog));
+    } catch {
+      // The live catalog remains usable when browser storage is unavailable.
     }
-    products = loadedProducts;
-    byId('category').append(options);
-    render();
-    controls.forEach(control => control.disabled = false);
   } catch {
     controller.abort();
-    byId('notice').textContent = 'Не вдалося завантажити каталог Northwind. Повторіть спробу.';
+    byId('sync').textContent = savedAt
+      ? `Не вдалося оновити каталог. Показано збережені дані станом на ${savedAt}.`
+      : 'Не вдалося завантажити каталог Northwind. Повторіть спробу.';
     byId('retry').hidden = false;
   } finally {
     clearTimeout(timeout);
@@ -92,6 +126,8 @@ async function load() {
 }
 
 byId('search').addEventListener('input', render);
-for (const id of ['sort', 'category']) byId(id).addEventListener('change', render);
+for (const id of ['sort', 'category', 'only-reorder']) byId(id).addEventListener('change', render);
 byId('retry').addEventListener('click', load);
+controls.forEach(control => control.disabled = true);
+restoreCatalog();
 load();

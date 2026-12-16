@@ -27,7 +27,12 @@
         <option value="UnitsInStock:1">Залишок за зростанням</option><option value="UnitsInStock:-1">Залишок за спаданням</option>
       </select></label>
     </div>
-    <p id="notice" role="status">Завантажуємо каталог…</p><button id="retry" hidden>Спробувати ще раз</button>
+    <div class="catalog-actions">
+      <label class="reorder-filter"><input type="checkbox" id="only-reorder"> Лише для дозамовлення</label>
+      <button id="retry" hidden>Повторити завантаження</button>
+    </div>
+    <p id="sync" role="status">Завантажуємо каталог…</p>
+    <p id="notice" role="status" hidden></p>
     <table hidden aria-labelledby="catalog-title"><thead><tr><th scope="col">Назва</th><th scope="col">Категорія</th><th scope="col">Постачальник</th><th scope="col">Ціна</th><th scope="col">Залишок</th><th scope="col">Статус</th></tr></thead><tbody></tbody></table>
   </section>
 </main>

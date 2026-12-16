@@ -95,3 +95,8 @@ td:last-child span { color: #415763 }
 @media(max-width: 420px) {
   .filters { grid-template-columns: 1fr }
 }
+
+.catalog-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin: -.35rem 0 1rem }
+.reorder-filter { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer }
+.reorder-filter input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--alert) }
+#sync { border-left: 3px solid #7093a6; background: #edf1f1; padding: .75rem 1rem }
