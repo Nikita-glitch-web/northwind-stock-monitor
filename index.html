@@ -17,22 +17,30 @@
     <div>Вартість залишків<strong id="value">—</strong></div>
   </section>
   <section class="panel" aria-labelledby="catalog-title">
-    <h2 id="catalog-title">Каталог товарів</h2>
+    <div class="catalog-heading">
+      <h2 id="catalog-title">Каталог товарів</h2>
+      <button id="filter-toggle" class="filter-toggle" aria-controls="filter-options" aria-expanded="false">Фільтри</button>
+    </div>
     <div class="filters">
       <label>Назва товару<input type="search" id="search" placeholder="Пошук за назвою"></label>
+      <div id="filter-options">
       <label>Категорія<select id="category"><option value="">Усі категорії</option></select></label>
       <label>Сортування<select id="sort">
         <option value="ProductID:1">За кодом товару</option>
         <option value="UnitPrice:1">Ціна за зростанням</option><option value="UnitPrice:-1">Ціна за спаданням</option>
         <option value="UnitsInStock:1">Залишок за зростанням</option><option value="UnitsInStock:-1">Залишок за спаданням</option>
       </select></label>
+      </div>
     </div>
     <div class="catalog-actions">
       <label class="reorder-filter"><input type="checkbox" id="only-reorder"> Лише для дозамовлення</label>
       <button id="reset" class="secondary" hidden>Скинути фільтри</button>
-      <button id="retry" hidden>Повторити завантаження</button>
+
     </div>
-    <p id="sync" role="status">Завантажуємо каталог…</p>
+    <div class="sync-line">
+      <p id="sync" role="status">Завантажуємо каталог…</p>
+      <button id="retry" hidden>Повторити</button>
+    </div>
     <p id="notice" role="status" hidden></p>
     <table hidden aria-labelledby="catalog-title"><thead><tr><th scope="col">Назва</th><th scope="col">Категорія</th><th scope="col">Постачальник</th><th scope="col">Ціна</th><th scope="col">Залишок</th><th scope="col">Статус</th></tr></thead><tbody></tbody></table>
   </section>

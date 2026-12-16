@@ -61,6 +61,8 @@ function render() {
   const [key, direction] = byId('sort').value.split(':');
   const onlyReorder = byId('only-reorder').checked;
   byId('reset').hidden = !(term || category || onlyReorder);
+  const activeOptions = Number(Boolean(category)) + Number(byId('sort').selectedIndex > 0);
+  byId('filter-toggle').textContent = activeOptions ? `Фільтри (${activeOptions})` : 'Фільтри';
   const visible = products.filter(p => (!category || String(p.CategoryID) === category)
     && (!onlyReorder || p.needsReorder())
     && p.ProductName.toLocaleLowerCase().includes(term));
@@ -180,6 +182,11 @@ async function load() {
 
 byId('search').addEventListener('input', render);
 for (const id of ['sort', 'category', 'only-reorder']) byId(id).addEventListener('change', render);
+byId('filter-toggle').addEventListener('click', event => {
+  const button = event.currentTarget;
+  button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+});
+
 byId('reset').addEventListener('click', () => {
   byId('search').value = '';
   byId('category').value = '';

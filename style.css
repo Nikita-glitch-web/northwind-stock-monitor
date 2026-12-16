@@ -29,14 +29,14 @@ header {
 .brand i:last-child { height: 78% }
 main { width: min(90%,1280px); margin: clamp(1.6rem,4vw,3.7rem) auto 4rem }
 h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; text-wrap: balance }
-h1 { font-size: clamp(2.3rem,4.8vw,4.6rem); line-height: 1.05; letter-spacing: -.045em; margin: 0 0 .55em }
+h1 { font-size: clamp(2.05rem,4vw,3.8rem); line-height: 1.05; letter-spacing: -.045em; margin: 0 0 .55em }
 h2 { font-size: clamp(1.65rem,2.5vw,2.15rem); line-height: 1.2; margin: 0 0 .6em; letter-spacing: -.03em }
 .metrics {
   display: grid;
   grid-template-columns: 1fr 1.25fr 1.25fr;
   border-block: 1px solid var(--ink);
   padding: 1.1rem 0;
-  margin-bottom: clamp(2rem,4vw,3.5rem);
+  margin-bottom: clamp(1.4rem,2.5vw,2.25rem);
 }
 .metrics div { color: var(--muted); padding-inline: 1.5rem; font-size: .875rem; font-weight: 550; min-width: 0 }
 .metrics div:first-child { padding-left: 0 }
@@ -99,7 +99,24 @@ td:last-child span { color: #415763 }
 .catalog-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; margin: -.35rem 0 1rem }
 .reorder-filter { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer }
 .reorder-filter input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--alert) }
-#sync { border-left: 3px solid #7093a6; background: #edf1f1; padding: .75rem 1rem }
+#sync { margin: 0; color: var(--muted); font-size: .84rem }
+.sync-line:has(#sync:not([hidden])) { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55rem .8rem; margin-bottom: .7rem; border-left: 3px solid #7093a6; background: #edf1f1 }
+#retry { color: var(--ink); background: transparent; text-decoration: underline; min-height: 44px; padding: .3rem }
+.catalog-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem }
+.filter-toggle { display: none }
+#filter-options { display: contents }
+.reorder-filter { border: 1px solid #c8bbb0; border-radius: 6px; padding: 0 .85rem }
+.reorder-filter:has(:checked) { background: #ffecd7; border-color: #9c5627; color: var(--alert) }
+@media (max-width: 760px) {
+  .catalog-heading { align-items: center; margin-bottom: .65rem }
+  .catalog-heading h2 { margin: 0 }
+  .filter-toggle { display: inline-flex; align-items: center; gap: .5rem; background: white; border: 1px solid var(--rule); color: var(--ink); min-height: 44px; padding: .4rem .65rem }
+  .filter-toggle::after { content: ''; width: .4rem; height: .4rem; border-right: 2px solid; border-bottom: 2px solid; transform: translateY(-2px) rotate(45deg) }
+  .filter-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg) }
+  .panel:has(.filter-toggle[aria-expanded="false"]) #filter-options { display: none }
+  .filters { margin-bottom: .75rem }
+  .catalog-actions { margin: 0 0 .7rem }
+}
 
 .product-name, .secondary { background: transparent; color: #195778; text-decoration: underline; text-underline-offset: .2em }
 .product-name { padding: .35rem 0; text-align: left; font-weight: 650; overflow-wrap: anywhere }
