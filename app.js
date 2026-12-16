@@ -12,10 +12,14 @@ async function readAll(entity, fields, signal) {
   url.searchParams.set('$select', fields);
   url.searchParams.set('$format', 'json');
   const records = [];
+  const visited = new Set();
   while (url) {
+    if (visited.has(url.href)) throw new Error('Повторна сторінка OData.');
+    visited.add(url.href);
     const response = await fetch(url, {signal, headers: {Accept: 'application/json'}});
     if (!response.ok) throw new Error(String(response.status));
     const page = await response.json();
+    if (!Array.isArray(page.value)) throw new Error('Некоректна сторінка OData.');
     records.push(...page.value);
     const next = page['@odata.nextLink'];
     url = next ? new URL(next, response.url) : null;
@@ -69,15 +73,18 @@ async function load() {
     ]);
     const categoryNames = new Map(categories.map(c => [c.CategoryID, c.CategoryName]));
     const supplierNames = new Map(suppliers.map(s => [s.SupplierID, s.CompanyName]));
-    products = rows.map(p => new Product(p, categoryNames.get(p.CategoryID) ?? '—', supplierNames.get(p.SupplierID) ?? '—'));
+    const loadedProducts = rows.map(p => new Product(p, categoryNames.get(p.CategoryID) ?? '—', supplierNames.get(p.SupplierID) ?? '—'));
+    const options = document.createDocumentFragment();
     for (const c of categories.sort((a,b) => a.CategoryName.localeCompare(b.CategoryName))) {
-      byId('category').add(new Option(c.CategoryName, c.CategoryID));
+      options.append(new Option(c.CategoryName, c.CategoryID));
     }
+    products = loadedProducts;
+    byId('category').append(options);
     render();
     controls.forEach(control => control.disabled = false);
   } catch {
     controller.abort();
-    byId('notice').textContent = 'Не вдалося завантажити каталог Northwind. Перевірте з’єднання та повторіть спробу.';
+    byId('notice').textContent = 'Не вдалося завантажити каталог Northwind. Повторіть спробу.';
     byId('retry').hidden = false;
   } finally {
     clearTimeout(timeout);
