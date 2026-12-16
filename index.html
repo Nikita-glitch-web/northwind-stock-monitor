@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Монітор складських залишків · Northwind</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+<header><span class="brand" aria-hidden="true">N</span> Northwind</header>
+<main>
+  <h1>Монітор складських залишків</h1>
+  <section class="metrics" aria-label="Підсумки за видимими товарами">
+    <div>Товарів<strong id="count">—</strong></div>
+    <div>Потребують дозамовлення<strong id="low">—</strong></div>
+    <div>Вартість залишків<strong id="value">—</strong></div>
+  </section>
+  <section class="panel" aria-label="Каталог">
+    <div class="filters">
+      <label>Назва товару<input type="search" id="search" placeholder="Пошук за назвою"></label>
+      <label>Категорія<select id="category"><option value="">Усі категорії</option></select></label>
+      <label>Сортування<select id="sort">
+        <option value="ProductID:1">За кодом товару</option>
+        <option value="UnitPrice:1">Ціна за зростанням</option><option value="UnitPrice:-1">Ціна за спаданням</option>
+        <option value="UnitsInStock:1">Залишок за зростанням</option><option value="UnitsInStock:-1">Залишок за спаданням</option>
+      </select></label>
+    </div>
+    <p id="notice" role="status">Завантажуємо каталог…</p><button id="retry" hidden>Спробувати ще раз</button>
+    <table hidden><thead><tr><th>Назва</th><th>Категорія</th><th>Постачальник</th><th>Ціна</th><th>Залишок</th><th>Статус</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+</body></html>
